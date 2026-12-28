@@ -355,7 +355,9 @@ final class TypoRepairController {
     // MARK: Helpers
 
     private static func elements(_ letters: String) -> [ComposingText.InputElement] {
-        letters.map { ComposingText.InputElement(piece: .character($0), inputStyle: .roman2kana) }
+        letters.map {
+            ComposingText.InputElement(piece: .character(TypoRepairPolicy.keyboardCharacter($0)), inputStyle: .roman2kana)
+        }
     }
 
     /// The typed character of an element of romaji input, nil for anything else.
@@ -363,7 +365,7 @@ final class TypoRepairController {
         switch element.inputStyle {
         case .roman2kana, .mapped(id: .defaultRomanToKana):
             if case let .character(character) = element.piece {
-                return character
+                return TypoRepairPolicy.romajiCharacter(character)
             }
             return nil
         case .direct, .mapped:

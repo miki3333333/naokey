@@ -75,6 +75,9 @@ jobs:
           python3 scripts/link_ordered_collections.py \
             "$RUNNER_TEMP/tests/SourcePackages/checkouts/AzooKeyKanaKanjiConverter/Package.swift"
 
+      # The skipped tests are upstream's conversion accuracy checks, which upstream CI does not run.
+      # They only use the converter and dictionary (both unchanged here): their expected sentences no longer
+      # match, and the last one downloads data and stops with a fatal error.
       - name: Keyboard tests and screenshots
         if: ${{ !cancelled() }}
         env:
@@ -87,6 +90,12 @@ jobs:
             -destination "$DESTINATION" \
             -derivedDataPath "$RUNNER_TEMP/tests" \
             -parallel-testing-enabled NO \
+            -skip-testing:azooKeyTests/ConverterTests/testFullConversion \
+            -skip-testing:azooKeyTests/ConverterTests/testGradualConversion \
+            -skip-testing:azooKeyTests/ConverterTests/testSemiGradualConversion \
+            -skip-testing:azooKeyTests/ConverterTests/testGradualConversionWithDelete \
+            -skip-testing:azooKeyTests/ConverterTests/testMeaningBasedConversionAccuracy \
+            -skip-testing:azooKeyTests/ConverterTests/testMozcEvaluationData \
             -resultBundlePath "$RUNNER_TEMP/keyboard.xcresult"
 
       - name: Test counts

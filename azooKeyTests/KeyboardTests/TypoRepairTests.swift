@@ -240,14 +240,15 @@ final class TypoRepairHandlingTests: TypoRepairTestCase {
 
     func testReadableInputKeepsWhatWasTypedFirstAndOffersTheRepairSecond() async {
         useSettings()
-        let cases: [(typed: String, repaired: String, reading: String, text: String, document: String)] = [
-            ("bimyoikana", "bimyoukana", "びみょうかな", "微妙かな", ""),
-            ("ki-bo-fo", "ki-bo-do", "きーぼーど", "キーボード", ""),
-            ("tatte", "yatte", "やって", "やって", "上手く")
+        // "ー" is what the long vowel key types; the model sees it as "-".
+        let cases: [(typed: String, letters: String, repaired: String, reading: String, text: String, document: String)] = [
+            ("bimyoikana", "bimyoikana", "bimyoukana", "びみょうかな", "微妙かな", ""),
+            ("kiーboーfo", "ki-bo-fo", "ki-bo-do", "きーぼーど", "キーボード", ""),
+            ("tatte", "tatte", "yatte", "やって", "やって", "上手く")
         ]
         for item in cases {
             let corrector = FakeCorrector()
-            corrector.repairs = [item.typed: item.repaired]
+            corrector.repairs = [item.letters: item.repaired]
             corrector.conversions = [item.reading: item.text]
             let keyboard = Keyboard(corrector: corrector, document: item.document)
             keyboard.type(item.typed)
@@ -261,6 +262,7 @@ final class TypoRepairHandlingTests: TypoRepairTestCase {
             XCTAssertEqual(keyboard.model.resultTexts.dropFirst().first, item.text, item.typed)
             XCTAssertNil(keyboard.undoLabel, item.typed)
             XCTAssertEqual(corrector.requests.first?.leftContext, item.document, item.typed)
+            XCTAssertEqual(corrector.requests.first?.letters, item.letters, item.typed)
         }
     }
 
@@ -400,10 +402,27 @@ final class TypoRepairModelTests: TypoRepairTestCase {
         keyboard.type("bimyoikana")
         await keyboard.pause()
         XCTAssertEqual(keyboard.composing, "びみょいかな")
+        // The next candidate is the repaired reading, with or without kanji.
+        let second = keyboard.model.resultTexts.dropFirst().first
         XCTAssertTrue(
-            keyboard.model.resultTexts.dropFirst().first?.hasSuffix("かな") == true,
+            second == "微妙かな" || second == "びみょうかな",
             "\(keyboard.model.resultTexts.prefix(3))"
         )
+
+        // The same for "tatte" after "上手く": kept as typed, the repair offered next.
+        _ = keyboard.manager.enter()
+        let context = Keyboard(corrector: engine(), modelURL: { modelURL }, document: "上手く")
+        context.type("tatte")
+        await context.pause()
+        XCTAssertEqual(context.composing, "たって")
+        XCTAssertEqual(context.model.resultTexts.dropFirst().first, "やって", "\(context.model.resultTexts.prefix(3))")
+
+        _ = context.manager.enter()
+        let longVowel = Keyboard(corrector: engine(), modelURL: { modelURL })
+        longVowel.type("kiーboーfo")
+        await longVowel.pause()
+        let repaired = longVowel.model.resultTexts.dropFirst().first
+        XCTAssertTrue(repaired == "キーボード" || repaired == "きーぼーど", "\(longVowel.model.resultTexts.prefix(3))")
     }
 
     func testRealSpellCheckerDoesNotProtectTheReportedSlips() {

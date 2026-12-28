@@ -59,8 +59,18 @@ public enum TypoRepairPolicy {
 
     public static func kana(_ letters: String) -> String {
         var text = ComposingText()
-        text.insertAtCursorPosition(letters, inputStyle: .roman2kana)
+        text.insertAtCursorPosition(String(letters.map(keyboardCharacter)), inputStyle: .roman2kana)
         return text.convertTarget
+    }
+
+    /// The keyboard's long vowel key types "ー", while the model knows it as the "-" of romaji.
+    public static func romajiCharacter(_ typed: Character) -> Character {
+        typed == "ー" ? "-" : typed
+    }
+
+    /// The inverse of `romajiCharacter`: what the keyboard would have typed.
+    public static func keyboardCharacter(_ romaji: Character) -> Character {
+        romaji == "-" ? "ー" : romaji
     }
 
     /// Whether romaji is left unconverted. A single final "n" still waits for its vowel and does not count.

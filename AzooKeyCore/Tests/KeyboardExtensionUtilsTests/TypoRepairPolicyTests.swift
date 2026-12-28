@@ -29,6 +29,12 @@ final class TypoRepairPolicyTests: XCTestCase {
         XCTAssertEqual(plan("tatte"), .suggest(range: 0 ..< 5, letters: "tatte"))
     }
 
+    func test_theLongVowelKeyIsTheHyphenOfRomaji() {
+        XCTAssertEqual(TypoRepairPolicy.romajiCharacter("ー"), "-")
+        XCTAssertEqual(TypoRepairPolicy.keyboardCharacter("-"), "ー")
+        XCTAssertEqual(TypoRepairPolicy.kana("ki-bo-do"), "きーぼーど")
+    }
+
     func test_shortReadableInputAndASingleNAreLeftAlone() {
         XCTAssertNil(plan("kyo"))
         XCTAssertNil(plan("hon"))
