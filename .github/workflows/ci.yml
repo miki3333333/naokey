@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.5.app
+          xcodebuild -version
+
+      - name: Layout and behaviour tests
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project azooKey.xcodeproj \
+            -scheme KeyboardLayoutTests \
+            -destination 'platform=iOS Simulator,name=iPhone 17e,OS=26.5' \
+            -resultBundlePath "$RUNNER_TEMP/layout.xcresult"
