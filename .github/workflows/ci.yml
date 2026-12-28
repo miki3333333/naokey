@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   test:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
@@ -19,6 +19,7 @@ jobs:
         run: |
           sudo xcode-select -s /Applications/Xcode_26.5.app
           xcodebuild -version
+          xcrun simctl list devices available
 
       - name: Layout and behaviour tests
         run: |
