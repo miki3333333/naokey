@@ -126,6 +126,9 @@ jobs:
           cp -R "$RUNNER_TEMP/device/Build/Products/Release-iphoneos/azooKey.app" "$RUNNER_TEMP/ipa/Payload/"
           app="$RUNNER_TEMP/ipa/Payload/azooKey.app"
           extension="$app/PlugIns/Keyboard.appex"
+          # The prebuilt llama.framework arrives with its publisher's signature folder.
+          # Drop it so the package carries no signature; the installing tool signs everything again.
+          find "$app" -type d -name _CodeSignature -prune -exec rm -rf {} +
           # Record the wanted entitlements (the App Group) in the binaries. This is not a signature:
           # the tool that installs the app signs it with the user's own Apple ID.
           ldid -SKeyboard/Keyboard.entitlements "$extension/Keyboard"
