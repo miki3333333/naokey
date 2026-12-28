@@ -41,7 +41,7 @@ final class TypoRepairPolicyTests: XCTestCase {
     }
 
     func test_protectedWordsAlone() {
-        for letters in ["pc", "ok", "line", "wifi"] {
+        for letters in ["pc", "ok", "line", "wifi", "tv", "cd", "dvd", "dm", "kg", "cm", "km"] {
             XCTAssertNil(plan(letters), letters)
         }
     }

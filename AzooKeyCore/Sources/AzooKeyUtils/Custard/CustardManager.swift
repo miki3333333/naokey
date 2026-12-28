@@ -85,11 +85,7 @@ public struct CustardManager: CustardManagerProtocol {
     }
 
     private static func directoryExistCheck() {
-        guard let directoryPath = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: SharedStore.appGroupKey) else {
-            debug("container is unavailable")
-            return
-        }
-        let filePath = directoryPath.appendingPathComponent(directoryName).path
+        let filePath = AppGroup.containerURL.appendingPathComponent(directoryName).path
         if !FileManager.default.fileExists(atPath: filePath) {
             do {
                 debug("ファイルを新規作成")

@@ -126,13 +126,23 @@ jobs:
           cp -R "$RUNNER_TEMP/device/Build/Products/Release-iphoneos/azooKey.app" "$RUNNER_TEMP/ipa/Payload/"
           app="$RUNNER_TEMP/ipa/Payload/azooKey.app"
           extension="$app/PlugIns/Keyboard.appex"
-          # The prebuilt llama.framework arrives with its publisher's signature folder.
-          # Drop it so the package carries no signature; the installing tool signs everything again.
+          llama="$app/Frameworks/llama.framework/llama"
+          # The prebuilt llama.framework arrives signed by its publisher: a _CodeSignature folder and
+          # a certificate inside the binary. Remove the folder, and let ldid replace the one in the binary.
           find "$app" -type d -name _CodeSignature -prune -exec rm -rf {} +
-          # Record the wanted entitlements (the App Group) in the binaries. This is not a signature:
-          # the tool that installs the app signs it with the user's own Apple ID.
+          ldid -S "$llama"
+          # Record the wanted entitlements (the App Group) in the binaries.
           ldid -SKeyboard/Keyboard.entitlements "$extension/Keyboard"
           ldid -SMainApp/azooKey.entitlements "$app/azooKey"
+          # What ldid writes is a placeholder without any certificate, so the package is still unsigned:
+          # the tool that installs the app signs everything with the user's own Apple ID.
+          for binary in "$app/azooKey" "$extension/Keyboard" "$llama"; do
+            if LC_ALL=C grep -aq 'Apple Worldwide Developer Relations' "$binary"; then
+              echo "a certificate is left in $binary"
+              exit 1
+            fi
+          done
+          test -z "$(find "$app" -name _CodeSignature -o -name embedded.mobileprovision)"
           for bundle in "$app" "$extension"; do
             echo "== $bundle"
             plutil -extract CFBundleIdentifier raw "$bundle/Info.plist"

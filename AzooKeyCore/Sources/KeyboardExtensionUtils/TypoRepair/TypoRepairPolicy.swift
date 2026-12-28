@@ -23,7 +23,8 @@ public enum TypoRepairPolicy {
     public static let protectedWords: [String] = [
         "pc", "ok", "ng", "line", "wifi", "sns", "iphone", "ipad", "ios", "mac", "android", "google", "youtube",
         "web", "url", "usb", "pdf", "csv", "sms", "zoom", "slack", "discord", "netflix", "bluetooth", "html",
-        "chatgpt", "claude", "github", "excel", "kindle", "switch", "gmail", "aws", "qr"
+        "chatgpt", "claude", "github", "excel", "kindle", "switch", "gmail", "aws", "qr",
+        "tv", "cd", "dvd", "dm", "kg", "cm", "km"
     ]
 
     public enum Plan: Equatable, Sendable {
