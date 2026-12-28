@@ -261,43 +261,35 @@ final class UserMadeCustardTests: XCTestCase {
             in: .qwertyEnglish,
             at: .init(x: 0, y: 2, width: 1.4)
         )
+        // Without a globe key to hold, one wide key leads back to the letters.
         for custard in [Custard.qwertyNumbers, .qwertySymbols] {
             assertLanguageKey(
                 in: custard,
-                at: .init(x: 0, y: 3, width: 1.4)
+                at: .init(x: 0, y: 3, width: 2.8)
             )
         }
     }
 
     func test_defaultQwertyCustardsUseStandardBottomRowGeometry() throws {
-        let positions = [
-            GridFitPositionSpecifier(x: 0, y: 3, width: 1.4),
-            GridFitPositionSpecifier(x: 1.4, y: 3, width: 1.4),
-            GridFitPositionSpecifier(x: 2.8, y: 3, width: 4.4),
-            GridFitPositionSpecifier(x: 7.2, y: 3, width: 2.8),
+        let letterScreens: [(x: Double, width: Double)] = [(0, 1.3), (1.3, 1.0), (2.3, 4.8), (7.1, 1.0), (8.1, 1.9)]
+        let symbolScreens: [(x: Double, width: Double)] = [(0, 2.8), (2.8, 4.4), (7.2, 2.8)]
+        let screens: [(Custard, [(x: Double, width: Double)], space: (x: Double, width: Double))] = [
+            (.qwertyJapanese, letterScreens, (2.3, 4.8)),
+            (.qwertyEnglish, letterScreens, (2.3, 4.8)),
+            (.qwertyNumbers, symbolScreens, (2.8, 4.4)),
+            (.qwertySymbols, symbolScreens, (2.8, 4.4)),
         ]
 
-        for custard in [
-            Custard.qwertyJapanese,
-            .qwertyEnglish,
-            .qwertyNumbers,
-            .qwertySymbols,
-        ] {
-            for position in positions {
+        for (custard, row, space) in screens {
+            for key in row {
                 XCTAssertNotNil(
-                    custard.interface.keys[.gridFit(position)],
-                    "\(custard.identifier): \(position)"
+                    custard.interface.keys[.gridFit(.init(x: key.x, y: 3, width: key.width))],
+                    "\(custard.identifier): \(key)"
                 )
             }
             XCTAssertEqual(
                 custard.interface.keys[
-                    .gridFit(.init(x: 1.4, y: 3, width: 1.4))
-                ],
-                .system(.qwertyDynamicChange)
-            )
-            XCTAssertEqual(
-                custard.interface.keys[
-                    .gridFit(.init(x: 2.8, y: 3, width: 4.4))
+                    .gridFit(.init(x: space.x, y: 3, width: space.width))
                 ],
                 .system(.qwertySpace)
             )
@@ -348,10 +340,9 @@ final class UserMadeCustardTests: XCTestCase {
     func test_shiftEnabledEnglishQwertyUsesSystemShiftKey() {
         let custard = Custard.qwertyEnglish(useShiftKey: true)
 
+        // The bottom row holds the punctuation keys, so this shift key ends the second row.
         XCTAssertEqual(
-            custard.interface.keys[
-                .gridFit(.init(x: 0, y: 3, width: 1.4))
-            ],
+            custard.interface.keys[.gridFit(.init(x: 9, y: 1))],
             .system(.qwertyShift)
         )
         XCTAssertNotEqual(

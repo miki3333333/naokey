@@ -62,6 +62,7 @@ jobs:
             -resultBundlePath "$RUNNER_TEMP/packages.xcresult"
 
       - name: Keyboard tests and screenshots
+        if: ${{ !cancelled() }}
         env:
           TEST_RUNNER_SCREENSHOT_DIR: ${{ runner.temp }}/screenshots
         run: |
