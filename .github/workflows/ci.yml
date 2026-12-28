@@ -35,6 +35,8 @@ jobs:
         run: |
           sudo xcode-select -s /Applications/Xcode_26.5.app
           xcodebuild -version
+          # Loads the simulator service first; xcodebuild can otherwise find no devices on a fresh runner.
+          xcrun simctl list devices available
 
       - name: Fetch dictionary and models
         run: |
