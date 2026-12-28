@@ -10,7 +10,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>azooKey</string>
+	<string>naoKey</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
@@ -52,10 +52,10 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>DevEn3.azooKey</string>
+			<string>io.github.miki3333333.naokey</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>azooKey</string>
+				<string>naokey</string>
 			</array>
 		</dict>
 	</array>

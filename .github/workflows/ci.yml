@@ -8,10 +8,18 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DESTINATION: platform=iOS Simulator,name=iPhone 17e,OS=26.5
+
 jobs:
-  test:
+  build:
+    name: Test and build unsigned ipa
     runs-on: macos-26
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
 
@@ -20,11 +28,95 @@ jobs:
           sudo xcode-select -s /Applications/Xcode_26.5.app
           xcodebuild -version
 
-      - name: Layout and behaviour tests
+      - name: Fetch dictionary and models
+        run: |
+          set -euo pipefail
+          git submodule update --init azooKey_emoji_dictionary_storage
+          for model in small:c67e03e07d215c869f591b274c1631170d3e11fe xsmall:4f5423f0fad41a73b1242eb96fe5c12ae4fdca83; do
+            name="${model%:*}"
+            revision="${model#*:}"
+            mkdir -p "zenz-v3.2-$name-gguf"
+            curl --fail --silent --show-error --location --retry 3 \
+              --output "zenz-v3.2-$name-gguf/ggml-model-Q5_K_M.gguf" \
+              "https://huggingface.co/Miwa-Keita/zenz-v3.2-$name-gguf/resolve/$revision/ggml-model-Q5_K_M.gguf"
+          done
+          shasum -a 256 -c scripts/model_checksums.sha256
+
+      - name: Package and layout tests
         run: |
           set -o pipefail
           xcodebuild test \
             -project azooKey.xcodeproj \
             -scheme KeyboardLayoutTests \
-            -destination 'platform=iOS Simulator,name=iPhone 17e,OS=26.5' \
-            -resultBundlePath "$RUNNER_TEMP/layout.xcresult"
+            -destination "$DESTINATION" \
+            -resultBundlePath "$RUNNER_TEMP/packages.xcresult"
+
+      - name: Keyboard tests and screenshots
+        env:
+          TEST_RUNNER_SCREENSHOT_DIR: ${{ runner.temp }}/screenshots
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project azooKey.xcodeproj \
+            -scheme azooKeyTests \
+            -destination "$DESTINATION" \
+            -parallel-testing-enabled NO \
+            -resultBundlePath "$RUNNER_TEMP/keyboard.xcresult"
+
+      - name: Test counts
+        if: ${{ !cancelled() }}
+        run: |
+          for result in packages keyboard; do
+            echo "== $result"
+            xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/$result.xcresult"
+          done
+
+      - name: Build for devices without signing
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project azooKey.xcodeproj \
+            -scheme MainApp \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/device" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package the ipa
+        run: |
+          set -euo pipefail
+          brew install ldid
+          mkdir -p "$RUNNER_TEMP/ipa/Payload" "$RUNNER_TEMP/out"
+          cp -R "$RUNNER_TEMP/device/Build/Products/Release-iphoneos/azooKey.app" "$RUNNER_TEMP/ipa/Payload/"
+          app="$RUNNER_TEMP/ipa/Payload/azooKey.app"
+          extension="$app/PlugIns/Keyboard.appex"
+          # Record the wanted entitlements (the App Group) in the binaries. This is not a signature:
+          # the tool that installs the app signs it with the user's own Apple ID.
+          ldid -SKeyboard/Keyboard.entitlements "$extension/Keyboard"
+          ldid -SMainApp/azooKey.entitlements "$app/azooKey"
+          for bundle in "$app" "$extension"; do
+            echo "== $bundle"
+            plutil -extract CFBundleIdentifier raw "$bundle/Info.plist"
+            plutil -extract CFBundleDisplayName raw "$bundle/Info.plist"
+          done
+          lipo -info "$app/azooKey" "$extension/Keyboard"
+          ldid -e "$extension/Keyboard"
+          ls -l "$extension"/zenz-*/*.gguf
+          (cd "$extension" && shasum -a 256 -c "$GITHUB_WORKSPACE/scripts/model_checksums.sha256")
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$RUNNER_TEMP/out/naoKey-unsigned.ipa" Payload)
+          (cd "$RUNNER_TEMP/out" && shasum -a 256 naoKey-unsigned.ipa | tee naoKey-unsigned.ipa.sha256)
+
+      - name: Upload the unsigned ipa
+        uses: actions/upload-artifact@v7
+        with:
+          name: naoKey-unsigned-ipa
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: error
+
+      - name: Upload screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: ${{ runner.temp }}/screenshots/
+          if-no-files-found: warn

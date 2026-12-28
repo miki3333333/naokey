@@ -26,6 +26,10 @@ extension KeyboardActionManager {
     ) {
         @KeyboardSetting(.enableWrongConversionReport) var reportEnabled
         guard reportEnabled else { return }
+        // A repaired reading was not the converter's choice, so it is nothing to report.
+        if let candidate = candidate as? Candidate, inputManager.typoRepair.isSuggestion(candidate) {
+            return
+        }
         guard SemiStaticStates.shared.hasFullAccess else { return }
         guard variableStates.isShowingPrimaryResults else { return }
         guard index != 0 else { return }

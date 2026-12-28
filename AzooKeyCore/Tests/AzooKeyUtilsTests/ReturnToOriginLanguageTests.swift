@@ -68,8 +68,8 @@ final class ReturnToOriginLanguageTests: XCTestCase {
         switch states.tabManager.existentialTab() {
         case .qwerty_hira: Custard.qwertyJapanese.interface
         case .qwerty_abc: Custard.qwertyEnglish.interface
-        case .qwerty_numbers: Custard.qwertyNumbers.interface
-        case .qwerty_symbols: Custard.qwertySymbols.interface
+        case .qwerty_numbers: Custard.qwertyNumbers(customKeys: .defaultValue, showsGlobeKey: SemiStaticStates.shared.needsInputModeSwitchKey).interface
+        case .qwerty_symbols: Custard.qwertySymbols(showsGlobeKey: SemiStaticStates.shared.needsInputModeSwitchKey).interface
         default: fatalError("unexpected tab \(states.tabManager.existentialTab())")
         }
     }
@@ -132,6 +132,34 @@ final class ReturnToOriginLanguageTests: XCTestCase {
                 file: file,
                 line: line
             )
+        }
+    }
+
+    func test_returnKeyLabelNamesTheDestination() {
+        for needsInputModeSwitchKey in [false, true] {
+            for origin in Origin.allCases {
+                for route: [CustardKit.TabData.SystemTab] in [[.qwerty_numbers], [.qwerty_numbers, .qwerty_symbols]] {
+                    let states = makeStates(needsInputModeSwitchKey: needsInputModeSwitchKey)
+                    states.setTab(.system(origin.tab))
+                    for destination in route {
+                        go(to: destination, states)
+                    }
+                    var checked = 0
+                    for (_, model) in currentLayout(states).unifiedKeyModels(extension: Extension.self) {
+                        guard tabMoves(model.pressActions(variableStates: states)).contains(where: Self.languageTabs.contains) else {
+                            continue
+                        }
+                        let label = model.label(width: 40, theme: Extension.ThemeExtension.default, states: states, color: nil)
+                        guard case let .text(text) = label.labelType else {
+                            XCTFail("the return key should name the language it leads to")
+                            continue
+                        }
+                        XCTAssertEqual(text, origin == .japanese ? "あいう" : "ABC", "origin \(origin), route \(route)")
+                        checked += 1
+                    }
+                    XCTAssertGreaterThan(checked, 0)
+                }
+            }
         }
     }
 

@@ -17,10 +17,8 @@ struct QwertyLanguageSwitchKeyModel<Extension: ApplicationSpecificKeyboardViewEx
             target = languages.1
         } else if languages.1 == current {
             target = languages.0
-        } else if SemiStaticStates.shared.needsInputModeSwitchKey && [.ja_JP, .en_US, .el_GR].contains(variableStates.keyboardLanguage) {
-            target = variableStates.keyboardLanguage
         } else {
-            target = .ja_JP
+            target = variableStates.returnLanguage
         }
         switch target {
         case .ja_JP:
@@ -45,10 +43,8 @@ struct QwertyLanguageSwitchKeyModel<Extension: ApplicationSpecificKeyboardViewEx
             return KeyLabel(.selectable(languages.0.shortSymbol, languages.1.shortSymbol), width: width, textColor: color)
         } else if languages.1 == current {
             return KeyLabel(.selectable(languages.1.shortSymbol, languages.0.shortSymbol), width: width, textColor: color)
-        } else if SemiStaticStates.shared.needsInputModeSwitchKey && [.ja_JP, .en_US, .el_GR].contains(states.keyboardLanguage) {
-            return KeyLabel(.text(states.keyboardLanguage.symbol), width: width, textColor: color)
         } else {
-            return KeyLabel(.text(KeyboardLanguage.ja_JP.symbol), width: width, textColor: color)
+            return KeyLabel(.text(states.returnLanguage.symbol), width: width, textColor: color)
         }
     }
 

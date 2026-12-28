@@ -79,7 +79,7 @@ public struct CustardManager: CustardManagerProtocol {
     }
 
     private static func fileURL(name: String) -> URL {
-        let directoryPath = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: SharedStore.appGroupKey)!
+        let directoryPath = AppGroup.containerURL
         let url = directoryPath.appendingPathComponent(directoryName + name)
         return url
     }

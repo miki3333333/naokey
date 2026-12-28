@@ -34,12 +34,21 @@ public extension ResultViewItemData {
 }
 
 public struct ResultModel {
+    public init() {}
+
     private(set) var results: [ResultData] = []
     private var predictionResults: [ResultData] = []
     private(set) var searchResults: [ResultData] = []
     private(set) var supplementaryCandidates: [ResultData] = []
     private(set) var updateResult: Bool = false
     private(set) var selection: Int?
+    /// Puts a typo repair back the way it was typed. Shown apart from the candidates, so it is never committed as one.
+    public private(set) var typoUndo: (any ResultViewItemData)?
+
+    /// The candidates as displayed, for tests.
+    public var resultTexts: [String] {
+        results.compactMap(\.candidate.textualRepresentation)
+    }
 
     enum DisplayState: Hashable, Sendable {
         case nothing
@@ -77,6 +86,22 @@ public struct ResultModel {
         self.results = results.indices.map {ResultData(id: $0, candidate: results[$0])}
         self.predictionResults = []
         self.selection = nil
+        self.resetSupplementaryCandidates()
+        self.updateResult.toggle()
+    }
+    public mutating func setTypoUndo(_ item: (any ResultViewItemData)?) {
+        self.typoUndo = item
+    }
+    /// Puts a candidate second, behind what was typed.
+    public mutating func insertSuggestion(_ suggestion: any ResultViewItemData) {
+        guard self.selection == nil, let first = self.results.first, let text = suggestion.textualRepresentation,
+              first.candidate.textualRepresentation != text,
+              !(self.results.count > 1 && self.results[1].candidate.textualRepresentation == text) else {
+            return
+        }
+        var candidates = self.results.map(\.candidate).filter { $0.textualRepresentation != text }
+        candidates.insert(suggestion, at: 1)
+        self.results = candidates.indices.map {ResultData(id: $0, candidate: candidates[$0])}
         self.resetSupplementaryCandidates()
         self.updateResult.toggle()
     }

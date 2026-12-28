@@ -33,6 +33,57 @@ final class InputManager {
     /// かな漢字変換を受け持つ変換器。
     @MainActor private lazy var kanaKanjiConverter = KanaKanjiConverter.withDefaultDictionary()
 
+    /// Repairs adjacent-key slips when typing pauses. Created on first use.
+    @MainActor private var storedTypoRepair: TypoRepairController?
+    /// Tests set one that uses a fake corrector.
+    @MainActor var typoRepair: TypoRepairController {
+        get {
+            if let storedTypoRepair {
+                return storedTypoRepair
+            }
+            let controller = Self.makeTypoRepairController(corrector: ZenzTypoCorrectionEngine(sharedContainerURL: Self.sharedContainerURL))
+            controller.host = self
+            self.storedTypoRepair = controller
+            return controller
+        }
+        set {
+            newValue.host = self
+            self.storedTypoRepair = newValue
+        }
+    }
+
+    @MainActor private static func selectedTypoModelURL() -> URL {
+        TypoDiagnostics.selectedModel == .xsmall ? Self.zenzXsmallWeightURL : Self.zenzSmallWeightURL
+    }
+
+    /// The controller as the keyboard uses it; tests pass their own corrector.
+    @MainActor static func makeTypoRepairController(
+        corrector: any TypoCorrecting,
+        modelURL: (@MainActor () -> URL)? = nil,
+        pause: Duration = TypoRepairController.pause
+    ) -> TypoRepairController {
+        let englishWords = EnglishWordChecker()
+        return TypoRepairController(
+            corrector: corrector,
+            isEnabled: {
+                @KeyboardSetting(.enableTypoRepair) var enabled
+                return enabled
+            },
+            modelURL: modelURL ?? { Self.selectedTypoModelURL() },
+            isEnglishWord: { word in
+                englishWords.isEnglishWord(word)
+            },
+            hasEnoughMemory: {
+                TypoMemory.allowsCorrection()
+            },
+            record: { duration, modelURL in
+                let model: TypoModel = modelURL.path.contains("xsmall") ? .xsmall : .small
+                TypoDiagnostics.record(duration: duration, model: model, memory: TypoMemory.footprint())
+            },
+            pause: pause
+        )
+    }
+
     init() {
         @KeyboardSetting(.liveConversion) var liveConversion
         @KeyboardSetting(.markedTextSetting) var markedTextSetting
@@ -101,7 +152,7 @@ final class InputManager {
     }
 
     private static let memoryDirectoryURL = (try? FileManager.default.url(for: .libraryDirectory, in: .userDomainMask, appropriateFor: nil, create: false)) ?? sharedContainerURL
-    private static let sharedContainerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: SharedStore.appGroupKey)!
+    private static let sharedContainerURL = AppGroup.containerURL
     private static let zenzSmallWeightURL = Bundle.main.bundleURL.appendingPathComponent("zenz-v3.2-small-gguf/ggml-model-Q5_K_M.gguf", isDirectory: false)
     private static let zenzXsmallWeightURL = Bundle.main.bundleURL.appendingPathComponent("zenz-v3.2-xsmall-gguf/ggml-model-Q5_K_M.gguf", isDirectory: false)
 
@@ -382,6 +433,7 @@ final class InputManager {
             self.liveConversionManager.stopComposition()
             self.kanaKanjiConverter.stopComposition()
             self.conversionCompleted(candidate: candidate)
+            self.typoRepair.compositionDidEnd()
         } else {
             self.kanaKanjiConverter.setCompletedData(candidate)
             if liveConversionEnabled {
@@ -411,6 +463,7 @@ final class InputManager {
                 $0.setResults([])
             }
         }
+        self.typoRepair.compositionDidEnd()
 
         @KeyboardSetting(.liveConversion) var liveConversion
         @KeyboardSetting(.markedTextSetting) var markedTextSetting
@@ -423,13 +476,15 @@ final class InputManager {
         self.kanaKanjiConverter.commitUpdateLearningData()
         self.kanaKanjiConverter.updateUserDictionaryURL(Self.sharedContainerURL, forceReload: true)
         self.displayedTextManager.closeKeyboard()
-        _ = self.enter()
+        _ = self.enter(applyingTypoRepair: false)
+        self.typoRepair.keyboardDidClose()
+        TypoDiagnostics.record(memory: TypoMemory.footprint())
     }
 
     /// 「現在入力中として表示されている文字列で確定する」というセマンティクスを持った操作である。
     /// - parameters:
     ///  - shouldModifyDisplayedText: DisplayedTextを操作して良いか否か。`textDidChange`などの場合は操作してはいけない。
-    @MainActor func enter(shouldModifyDisplayedText: Bool = true, requireSetResult: Bool = true) -> [ActionType] {
+    @MainActor func enter(shouldModifyDisplayedText: Bool = true, requireSetResult: Bool = true, applyingTypoRepair: Bool = true) -> [ActionType] {
         // selectedの場合、単に変換を止める
         if isSelected {
             self.stopComposition()
@@ -438,6 +493,8 @@ final class InputManager {
         if self.composingText.isEmpty {
             return []
         }
+        // Letters left at the end of the input are only repaired now that it is being committed.
+        let typedBeforeRepair = shouldModifyDisplayedText && applyingTypoRepair ? self.typoRepair.applyPendingRepair() : nil
         var candidate: Candidate
         if liveConversionEnabled, let _candidate = liveConversionManager.lastUsedCandidate {
             candidate = _candidate
@@ -476,6 +533,9 @@ final class InputManager {
         } else if requireSetResult {
             self.setResult()
         }
+        if let typedBeforeRepair {
+            self.typoRepair.didCommitRepair(text: candidate.text, originalText: typedBeforeRepair)
+        }
         return actions.map(\.action)
     }
 
@@ -490,6 +550,7 @@ final class InputManager {
         self.composingText.stopComposition()
         self.kanaKanjiConverter.stopComposition()
         self.isSelected = false
+        self.typoRepair.compositionDidEnd()
     }
 
     /// テキスト入力を扱う関数
@@ -966,6 +1027,7 @@ final class InputManager {
     // ユーザが文章を選択した場合、その部分を入力中であるとみなす(再変換)
     @MainActor func userSelectedText(text: String, lengthLimit: Int) {
         self.composingText.stopComposition()
+        self.typoRepair.compositionDidEnd()
         // 文字がない場合
         if text.isEmpty
             // 文字数が多すぎる場合
@@ -991,7 +1053,10 @@ final class InputManager {
     }
 
     /// 変換リクエストを送信し、結果をDisplayed Textにも反映する関数
-    @MainActor func setResult() {
+    @MainActor func setResult(completingClauses: Bool = true) {
+        defer {
+            self.typoRepair.composingTextDidChange()
+        }
         let inputData = composingText.prefixToCursorPosition()
         debug("InputManager.setResult: value to be input", inputData)
         let options = self.getConvertRequestOptions(inputStylePreference: inputData.input.last?.inputStyle)
@@ -1016,10 +1081,64 @@ final class InputManager {
             if inputData.convertTarget == "えもじ", #available(iOS 26, *) {
                 self.triggerFoundationModelEmojiSuggestion(for: inputData)
             }
-            if liveConversionEnabled, let firstClause = self.liveConversionManager.candidateForCompleteFirstClause() {
+            if completingClauses, liveConversionEnabled, let firstClause = self.liveConversionManager.candidateForCompleteFirstClause() {
                 debug("InputManager.setResult: Complete first clause", firstClause)
                 self.complete(candidate: firstClause)
             }
+        }
+    }
+}
+
+extension InputManager: TypoRepairHost {
+    var typoComposingText: ComposingText {
+        self.composingText
+    }
+
+    var isTypoRepairEligible: Bool {
+        self.keyboardLanguage == .ja_JP && !self.isSelected && !self.composingText.isEmpty && self.composingText.isAtEndIndex
+    }
+
+    var typoLeftContext: String {
+        self.getSurroundingText().leftText
+    }
+
+    func replaceComposingText(_ composingText: ComposingText) {
+        self.composingText = composingText
+        self.setResult(completingClauses: false)
+    }
+
+    func replaceCommittedText(_ committed: String, with original: String) -> Bool {
+        guard self.composingText.isEmpty, let left = self.displayedTextManager.documentContextBeforeInput() else {
+            return false
+        }
+        // A space or newline typed to commit may already follow the text.
+        for tail in ["", " ", "\n", "\u{3000}"] where left.hasSuffix(committed + tail) {
+            self.displayedTextManager.deleteBackward(count: (committed + tail).count)
+            self.displayedTextManager.insertText(original + tail)
+            return true
+        }
+        return false
+    }
+
+    /// Drops the undo of a committed repair once the document no longer ends with that text.
+    func expireCommittedTypoUndo(leftText: String) {
+        guard let committed = self.typoRepair.committedRepairText else {
+            return
+        }
+        if !["", " ", "\n", "\u{3000}"].contains(where: { leftText.hasSuffix(committed + $0) }) {
+            self.typoRepair.userDidAct()
+        }
+    }
+
+    func showTypoUndo(_ item: TypoUndoItem?) {
+        self.updateResult? {
+            $0.setTypoUndo(item)
+        }
+    }
+
+    func showTypoSuggestion(_ candidate: Candidate) {
+        self.updateResult? {
+            $0.insertSuggestion(candidate)
         }
     }
 }

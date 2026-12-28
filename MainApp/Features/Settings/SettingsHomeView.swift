@@ -135,6 +135,12 @@ struct SettingsHomeView: View {
                 .inheritSearchKeys()
 
                 Section("変換") {
+                    BoolSettingView(.enableTypoRepair)
+                        .searchKeys("打ち間違い", "誤字", "タイポ", "訂正")
+                    NavigationLink("打ち間違い訂正の診断") {
+                        TypoDiagnosticsView()
+                    }
+                    .searchKeys("打ち間違い", "診断", "速度", "メモリ", "モデル")
                     BoolSettingView(.zenzaiEnable)
                         .searchKeys("Zenzai")
                     NavigationLink("Zenzaiについて") {
@@ -228,7 +234,7 @@ struct SettingsHomeView: View {
                     }
                     .searchKeys("更新履歴", "アップデート情報", "変更", "バージョン")
                     LabeledContent("URL Scheme") {
-                        Text(verbatim: "azooKey://")
+                        Text(verbatim: "naokey://")
                             .monospaced()
                     }
                     .searchKeys("URLスキーム")

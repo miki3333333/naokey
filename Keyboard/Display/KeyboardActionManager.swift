@@ -39,6 +39,10 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
         self.textChangeContext.reset()
     }
 
+    @MainActor func releaseTypoRepairModel() {
+        self.inputManager.typoRepair.releaseModel()
+    }
+
     @MainActor func importDynamicUserDictionary(_ userDictionary: [DicdataElement]) {
         self.inputManager.importDynamicUserDictionary(userDictionary)
     }
@@ -70,7 +74,10 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
     ///   - candidate: 確定された候補。
     ///   - variableStates: 状態。
     override func notifyComplete(_ candidate: any ResultViewItemData, variableStates: VariableStates) {
-        if let candidate = candidate as? Candidate {
+        if candidate is TypoUndoItem {
+            self.inputManager.typoRepair.performUndo()
+        } else if let candidate = candidate as? Candidate {
+            self.inputManager.typoRepair.userDidAct()
             self.inputManager.complete(candidate: candidate)
             self.registerActions(candidate.actions.map(\.action), variableStates: variableStates)
         } else if let candidate = candidate as? ReplacementCandidate {
@@ -151,6 +158,18 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
 
     @MainActor private func doAction(_ action: ActionType, requireSetResult: Bool = true, variableStates: VariableStates) {
         debug("doAction", action)
+        // The undo of a committed typo repair only lasts until the next edit.
+        switch action {
+        case .input, .delete, .enter, .moveCursor, .smoothDelete, .smartDelete, .smartMoveCursor, .changeCharacterType, .replaceLastCharacters, .completeCharacterForm, .insertMainDisplay, .paste:
+            self.inputManager.typoRepair.userDidAct()
+        case .selectCandidate:
+            // Converting is when letters left at the end of the input get repaired.
+            if variableStates.resultModel.getSelectedCandidate() == nil {
+                _ = self.inputManager.typoRepair.applyPendingRepair()
+            }
+        default:
+            break
+        }
         var undoAction: ActionType?
         switch action {
         case let .input(text, simpleInsert):
@@ -671,6 +690,8 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
             }
             _ = self.inputManager.enter(shouldModifyDisplayedText: false)
         }
+
+        self.inputManager.expireCommittedTypoUndo(leftText: a_left)
 
         // この場合はユーザによる操作であると考えられる
         debug("user operation happend: \((a_left, a_center, a_right)), \((b_left, b_center, b_right))")

@@ -131,7 +131,16 @@ public final class VariableStates: ObservableObject {
     @Published public var keyboardInternalSettingManager: KeyboardInternalSettingManager
     @Published public var clipboardHistoryManager: ClipboardHistoryManager
 
-    @Published public var keyboardLanguage: KeyboardLanguage = .ja_JP
+    @Published public var keyboardLanguage: KeyboardLanguage = .ja_JP {
+        didSet {
+            if keyboardLanguage == .ja_JP || keyboardLanguage == .en_US {
+                returnLanguage = keyboardLanguage
+            }
+        }
+    }
+    /// The language screen that the number and symbol screens lead back to:
+    /// the Japanese or English screen used last.
+    private(set) public var returnLanguage: KeyboardLanguage = .ja_JP
     @Published private(set) public var keyboardOrientation: KeyboardOrientation = .vertical
     public let layoutIdiom: KeyboardLayoutIdiom
 

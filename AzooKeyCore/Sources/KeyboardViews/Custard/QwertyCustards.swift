@@ -6,9 +6,10 @@ public extension Custard {
         shiftKeyPlacement: .none
     )
     static let qwertyNumbers = DefaultQwertyCustards.numbers(
-        customKeys: .defaultValue
+        customKeys: .defaultValue,
+        showsGlobeKey: false
     )
-    static let qwertySymbols = DefaultQwertyCustards.symbols
+    static let qwertySymbols = DefaultQwertyCustards.symbols(showsGlobeKey: false)
 
     static func qwertyEnglish(useShiftKey: Bool) -> Custard {
         DefaultQwertyCustards.english(
@@ -31,8 +32,13 @@ public extension Custard {
         )
     }
 
-    static func qwertyNumbers(customKeys: QwertyCustomKeysValue) -> Custard {
-        DefaultQwertyCustards.numbers(customKeys: customKeys)
+    /// - parameter showsGlobeKey: true on devices where the keyboard has to offer its own globe key.
+    static func qwertyNumbers(customKeys: QwertyCustomKeysValue, showsGlobeKey: Bool = false) -> Custard {
+        DefaultQwertyCustards.numbers(customKeys: customKeys, showsGlobeKey: showsGlobeKey)
+    }
+
+    static func qwertySymbols(showsGlobeKey: Bool) -> Custard {
+        DefaultQwertyCustards.symbols(showsGlobeKey: showsGlobeKey)
     }
 }
 
@@ -56,12 +62,10 @@ private enum DefaultQwertyCustards {
         )
         keys[position(0, 2, width: 1.4)] = .system(.qwertyLanguageSwitch)
         addThirdRowLetters(to: &keys)
-        addBottomRow(
+        addLetterScreenBottomRow(
             to: &keys,
-            leadingKey: tabKey(
-                label: .systemImage("textformat.123"),
-                destination: .qwerty_numbers
-            )
+            comma: inputKey("、"),
+            fullStop: inputKey("。", variations: ["。", "？", "！", "・", "…"])
         )
         return custard(
             identifier: "japanese_qwerty",
@@ -73,11 +77,9 @@ private enum DefaultQwertyCustards {
     }
 
     static func english(shiftKeyPlacement: ShiftKeyPlacement) -> Custard {
+        // The bottom row holds the punctuation keys, so the bottom-left shift key sits here.
         let secondRowTrailingKey: CustardInterfaceKey? = if shiftKeyPlacement == .bottom {
-            inputKey(
-                ".",
-                variations: [".", ",", "!", "?", "'", "\""]
-            )
+            .system(.qwertyShift)
         } else if shiftKeyPlacement == .none {
             .system(.upperLower)
         } else {
@@ -91,14 +93,10 @@ private enum DefaultQwertyCustards {
         )
         keys[position(0, 2, width: 1.4)] = .system(.qwertyLanguageSwitch)
         addThirdRowLetters(to: &keys)
-        addBottomRow(
+        addLetterScreenBottomRow(
             to: &keys,
-            leadingKey: shiftKeyPlacement == .bottom
-                ? .system(.qwertyShift)
-                : tabKey(
-                    label: .systemImage("textformat.123"),
-                    destination: .qwerty_numbers
-                )
+            comma: inputKey(","),
+            fullStop: inputKey(".", variations: [".", "?", "!"])
         )
         return custard(
             identifier: "english_qwerty",
@@ -109,7 +107,7 @@ private enum DefaultQwertyCustards {
         )
     }
 
-    static func numbers(customKeys: QwertyCustomKeysValue) -> Custard {
+    static func numbers(customKeys: QwertyCustomKeysValue, showsGlobeKey: Bool) -> Custard {
         var keys: [CustardKeyPositionSpecifier: CustardInterfaceKey] = [:]
         let numberVariations = [
             ["1", "１", "一", "①"],
@@ -180,10 +178,7 @@ private enum DefaultQwertyCustards {
         }
         keys[position(8.6, 2, width: 1.4)] = deleteKey
 
-        addBottomRow(
-            to: &keys,
-            leadingKey: .system(.qwertyLanguageSwitch)
-        )
+        addSymbolScreenBottomRow(to: &keys, showsGlobeKey: showsGlobeKey)
         return custard(
             identifier: "numbers_qwerty",
             displayName: "数字QWERTY",
@@ -193,7 +188,7 @@ private enum DefaultQwertyCustards {
         )
     }
 
-    static var symbols: Custard {
+    static func symbols(showsGlobeKey: Bool) -> Custard {
         var keys: [CustardKeyPositionSpecifier: CustardInterfaceKey] = [:]
         let firstRow: [(String, [String])] = [
             ("[", ["［"]),
@@ -255,10 +250,7 @@ private enum DefaultQwertyCustards {
         }
         keys[position(8.6, 2, width: 1.4)] = deleteKey
 
-        addBottomRow(
-            to: &keys,
-            leadingKey: .system(.qwertyLanguageSwitch)
-        )
+        addSymbolScreenBottomRow(to: &keys, showsGlobeKey: showsGlobeKey)
         return custard(
             identifier: "symbols_qwerty",
             displayName: "記号QWERTY",
@@ -321,12 +313,34 @@ private enum DefaultQwertyCustards {
         keys[position(8.6, 2, width: 1.4)] = deleteKey
     }
 
-    private static func addBottomRow(
+    /// Bottom row of the letter screens: 123 1.3 / comma 1.0 / space 4.8 / full stop 1.0 / enter 1.9.
+    private static func addLetterScreenBottomRow(
         to keys: inout [CustardKeyPositionSpecifier: CustardInterfaceKey],
-        leadingKey: CustardInterfaceKey
+        comma: CustardInterfaceKey,
+        fullStop: CustardInterfaceKey
     ) {
-        keys[position(0, 3, width: 1.4)] = leadingKey
-        keys[position(1.4, 3, width: 1.4)] = .system(.qwertyDynamicChange)
+        keys[position(0, 3, width: 1.3)] = tabKey(
+            label: .systemImage("textformat.123"),
+            destination: .qwerty_numbers
+        )
+        keys[position(1.3, 3, width: 1.0)] = comma
+        keys[position(2.3, 3, width: 4.8)] = .system(.qwertySpace)
+        keys[position(7.1, 3, width: 1.0)] = fullStop
+        keys[position(8.1, 3, width: 1.9)] = .system(.enter)
+    }
+
+    /// Bottom row of the number and symbol screens.
+    /// One wide key leads back to the letters; a second key is only needed to hold the globe.
+    private static func addSymbolScreenBottomRow(
+        to keys: inout [CustardKeyPositionSpecifier: CustardInterfaceKey],
+        showsGlobeKey: Bool
+    ) {
+        if showsGlobeKey {
+            keys[position(0, 3, width: 1.4)] = .system(.qwertyLanguageSwitch)
+            keys[position(1.4, 3, width: 1.4)] = .system(.qwertyDynamicChange)
+        } else {
+            keys[position(0, 3, width: 2.8)] = .system(.qwertyLanguageSwitch)
+        }
         keys[position(2.8, 3, width: 4.4)] = .system(.qwertySpace)
         keys[position(7.2, 3, width: 2.8)] = .system(.enter)
     }

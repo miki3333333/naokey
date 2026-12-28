@@ -431,6 +431,11 @@ final class KeyboardViewController: UIInputViewController {
         return ChangeKeyboardButtonView(selector: selector, size: size)
     }
 
+    override func didReceiveMemoryWarning() {
+        super.didReceiveMemoryWarning()
+        KeyboardViewController.action.releaseTypoRepairModel()
+    }
+
     override func viewWillDisappear(_ animated: Bool) {
         debug("KeyboardViewController.viewWillDisappear: キーボードが閉じられます")
         KeyboardViewController.action.closeKeyboard()

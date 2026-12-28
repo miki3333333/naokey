@@ -23,6 +23,14 @@
                ReferencedContainer="container:AzooKeyCore">
             </BuildableReference>
          </TestableReference>
+         <TestableReference skipped="NO">
+            <BuildableReference BuildableIdentifier="primary"
+               BlueprintIdentifier="KeyboardExtensionUtilsTests"
+               BuildableName="KeyboardExtensionUtilsTests"
+               BlueprintName="KeyboardExtensionUtilsTests"
+               ReferencedContainer="container:AzooKeyCore">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction buildConfiguration="Debug" launchStyle="0" useCustomWorkingDirectory="NO" ignoresPersistentStateOnLaunch="NO">

@@ -12,8 +12,14 @@ import SwiftUtils
 
 public enum SharedStore {
     @MainActor public static let userDefaults = UserDefaults(suiteName: Self.appGroupKey)!
-    public static let bundleName = "DevEn3.azooKey.keyboard"
-    public static let appGroupKey = "group.com.azooKey.keyboard"
+    /// Prefix of the keyboard extension's identifier, seen from the containing app.
+    /// Signing tools may rewrite identifiers, so it is derived from the running app.
+    public static var bundleName: String {
+        (Bundle.main.bundleIdentifier ?? "io.github.miki3333333.naokey") + "."
+    }
+    public static var appGroupKey: String {
+        AppGroup.identifier
+    }
 
     private static var appVersionString: String? {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String

@@ -233,11 +233,14 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
         case .qwerty_numbers:
             CustomKeyboardView<Extension>(
                 custard: .qwertyNumbers(
-                    customKeys: Extension.SettingProvider.numberTabCustomKeysSetting
+                    customKeys: Extension.SettingProvider.numberTabCustomKeysSetting,
+                    showsGlobeKey: SemiStaticStates.shared.needsInputModeSwitchKey
                 )
             )
         case .qwerty_symbols:
-            CustomKeyboardView<Extension>(custard: .qwertySymbols)
+            CustomKeyboardView<Extension>(
+                custard: .qwertySymbols(showsGlobeKey: SemiStaticStates.shared.needsInputModeSwitchKey)
+            )
         case let .custard(custard):
             CustomKeyboardView<Extension>(custard: custard)
         case let .special(tab):

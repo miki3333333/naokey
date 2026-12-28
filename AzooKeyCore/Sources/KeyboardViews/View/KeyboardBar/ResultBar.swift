@@ -61,6 +61,22 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
             .zIndex(10)
     }
 
+    /// One tap puts a typo repair back the way it was typed.
+    private func typoUndoButton(_ item: any ResultViewItemData) -> some View {
+        Button {
+            KeyboardFeedback<Extension>.click()
+            self.action.notifyComplete(item, variableStates: variableStates)
+        } label: {
+            Text(item.textualRepresentation ?? "")
+                .lineLimit(1)
+                .truncationMode(.head)
+                .frame(maxWidth: 140)
+                .fixedSize(horizontal: true, vertical: false)
+        }
+        .buttonStyle(ResultButtonStyle<Extension>(height: buttonHeight, hitHeight: hitHeight))
+        .accessibilityIdentifier("keyboard-typo-undo")
+    }
+
     var body: some View {
         Group {
             if variableStates.resultModel.displayState == .nothing {
@@ -73,7 +89,9 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                     }
                 }
                 .overlay {
-                    if let undoButtonAction {
+                    if let typoUndo = variableStates.resultModel.typoUndo {
+                        typoUndoButton(typoUndo)
+                    } else if let undoButtonAction {
                         Button("取り消す", systemImage: "arrow.uturn.backward") {
                             KeyboardFeedback<Extension>.click()
                             self.action.registerAction(undoButtonAction.action, variableStates: variableStates)
@@ -107,6 +125,9 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                     if variableStates.resultModel.displayState == .predictions && displayTabBarButton {
                         tabBarButton
                         Spacer()
+                    }
+                    if let typoUndo = variableStates.resultModel.typoUndo {
+                        typoUndoButton(typoUndo)
                     }
                     ScrollView(.horizontal, showsIndicators: false) {
                         ScrollViewReader {scrollViewProxy in

@@ -67,7 +67,8 @@ public struct DirectionalKeyLabel: View {
 
 @MainActor
 public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: View {
-    private let labelType: KeyLabelType
+    /// Internal so that tests can read what a key shows.
+    let labelType: KeyLabelType
     private let width: CGFloat
     private var textColor: Color?
     private var textSize: Design.Fonts.LabelFontSizeStrategy

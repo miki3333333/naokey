@@ -60,7 +60,7 @@ struct QwertyDynamicChangeKeyModel<Extension: ApplicationSpecificKeyboardViewExt
                     [.moveTab(.system(.qwerty_numbers))]
                 }
             case .numberOrSymbol:
-                [.moveTab(.system(.user_english))]
+                [.moveTab(.system(states.returnLanguage == .en_US ? .user_english : .user_japanese))]
             case .other:
                 [.setCursorBar(.toggle)]
             }
@@ -99,7 +99,7 @@ struct QwertyDynamicChangeKeyModel<Extension: ApplicationSpecificKeyboardViewExt
                     KeyLabel(.image("textformat.123"), width: width, textColor: color)
                 }
             case .numberOrSymbol:
-                KeyLabel(.text(KeyboardLanguage.en_US.symbol), width: width, textColor: color)
+                KeyLabel(.text(states.returnLanguage.symbol), width: width, textColor: color)
             case .other:
                 KeyLabel(.image("arrowtriangle.left.and.line.vertical.and.arrowtriangle.right"), width: width, textColor: color)
             }

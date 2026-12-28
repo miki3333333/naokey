@@ -32,7 +32,7 @@ struct ZenzaiSettingView: View {
 
             Section(header: Text("Zenzaiの機能的制約について")) {
                 Text("ユーザ辞書や学習については十分に動作しない場合があります。")
-                Text("入力誤り訂正についても現在サポートしていません。")
+                Text("打ち間違いの訂正は、設定の「打ち間違いを直す」で別に切り替えられます。")
             }
         }
         .onAppear {
