@@ -61,6 +61,20 @@ jobs:
             -destination "$DESTINATION" \
             -resultBundlePath "$RUNNER_TEMP/packages.xcresult"
 
+      - name: Prepare the converter for the app-level tests
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          xcodebuild -resolvePackageDependencies \
+            -project azooKey.xcodeproj \
+            -scheme azooKeyTests \
+            -derivedDataPath "$RUNNER_TEMP/tests"
+          # The converter imports OrderedCollections but declares only the Collections product.
+          # The app-level test build links it as a dynamic framework, which then misses that symbol set.
+          # This adds the missing link to the test build's checkout only; no source file changes.
+          python3 scripts/link_ordered_collections.py \
+            "$RUNNER_TEMP/tests/SourcePackages/checkouts/AzooKeyKanaKanjiConverter/Package.swift"
+
       - name: Keyboard tests and screenshots
         if: ${{ !cancelled() }}
         env:
@@ -71,6 +85,7 @@ jobs:
             -project azooKey.xcodeproj \
             -scheme azooKeyTests \
             -destination "$DESTINATION" \
+            -derivedDataPath "$RUNNER_TEMP/tests" \
             -parallel-testing-enabled NO \
             -resultBundlePath "$RUNNER_TEMP/keyboard.xcresult"
 
@@ -83,6 +98,7 @@ jobs:
           done
 
       - name: Build for devices without signing
+        if: ${{ !cancelled() }}
         run: |
           set -o pipefail
           xcodebuild build \

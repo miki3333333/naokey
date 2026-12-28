@@ -1121,7 +1121,7 @@ extension InputManager: TypoRepairHost {
     }
 
     /// Drops the undo of a committed repair once the document no longer ends with that text.
-    func expireCommittedTypoUndo(leftText: String) {
+    @MainActor func expireCommittedTypoUndo(leftText: String) {
         guard let committed = self.typoRepair.committedRepairText else {
             return
         }

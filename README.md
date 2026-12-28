@@ -31,6 +31,11 @@ GitHub Actions（`.github/workflows/ci.yml`）が、テストを実行して**�
 
 手元でビルドする場合は、絵文字辞書のサブモジュールと、`scripts/model_checksums.sha256` に書かれた2つのモデルファイルが必要です。
 
+アプリ側のテスト（`azooKeyTests`）は元の azooKey の CI では実行されていません。動かすために次の2点を変えています。
+
+- 固定している変換器に無いメソッドを呼ぶ `DicdataStoreTests.swift` を削除しました。
+- 変換器のリンク指定の漏れを、CI のテスト用の取得先だけ `scripts/link_ordered_collections.py` で補っています。
+
 ## ライセンス
 
 MIT License です。元の著作権表示は [LICENSE](./LICENSE) のとおりです。
