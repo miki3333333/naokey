@@ -411,7 +411,7 @@ final class TypoRepairModelTests: TypoRepairTestCase {
 
         // The same for "tatte" after "上手く": kept as typed, the repair offered next.
         _ = keyboard.manager.enter()
-        let context = Keyboard(corrector: engine(), modelURL: { modelURL }, document: "上手く")
+        let context = Keyboard(corrector: engine(), document: "上手く", modelURL: { modelURL })
         context.type("tatte")
         await context.pause()
         XCTAssertEqual(context.composing, "たって")
