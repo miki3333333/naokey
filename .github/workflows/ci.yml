@@ -53,7 +53,7 @@ jobs:
       - name: Package and layout tests
         run: |
           set -o pipefail
-          xcodebuild test \
+          xcodebuild test -IDEBuildingContinueBuildingAfterErrors=YES \
             -project azooKey.xcodeproj \
             -scheme KeyboardLayoutTests \
             -destination "$DESTINATION" \
@@ -64,7 +64,7 @@ jobs:
           TEST_RUNNER_SCREENSHOT_DIR: ${{ runner.temp }}/screenshots
         run: |
           set -o pipefail
-          xcodebuild test \
+          xcodebuild test -IDEBuildingContinueBuildingAfterErrors=YES \
             -project azooKey.xcodeproj \
             -scheme azooKeyTests \
             -destination "$DESTINATION" \

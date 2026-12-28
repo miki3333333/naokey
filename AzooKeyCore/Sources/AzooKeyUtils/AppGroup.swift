@@ -48,7 +48,7 @@ public enum AppGroup {
     static func groups(fromProvisioningProfile data: Data) -> [String] {
         guard let start = data.range(of: Data("<?xml".utf8)),
               let end = data.range(of: Data("</plist>".utf8), in: start.lowerBound ..< data.endIndex),
-              let plist = try? PropertyListSerialization.propertyList(from: data[start.lowerBound ..< end.upperBound], options: [], format: nil),
+              let plist = try? PropertyListSerialization.propertyList(from: data[start.lowerBound ..< end.upperBound], options: PropertyListSerialization.ReadOptions(), format: nil),
               let entitlements = (plist as? [String: Any])?["Entitlements"] as? [String: Any] else {
             return []
         }
